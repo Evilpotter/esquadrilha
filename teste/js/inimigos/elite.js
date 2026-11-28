@@ -3,7 +3,7 @@
 // O elite é um inimigo comum (S.enemies) com e.elite = true: leva dano, fogo, lentidão e tontura como os outros,
 // mas não segue o comportamento do tipo base (updateEnemies chama updateElite) e não pode ser hipnotizado.
 function spawnElite() {
-  S.eliteFeito = true;
+  S.elitesFeitos = (S.elitesFeitos || 0) + 1; S.eliteFeito = S.elitesFeitos >= eliteTempos().length;
   const C = ELITE.cenas[S.scene]; if (!C) return;
   const hp = BOSS_HP.base * (1 + BOSS_HP.porFase * (S.phase - 1)) * (S.np === 2 ? BOSS_HP.doisJogadores : 1) * ELITE.vidaChefao;
   S.elite = addEnemy(C.tipo, W / 2, -70, { elite: true, cena: S.scene, nome: C.nome, r: ELITE.raio, hp, maxHp: hp, atkT: 1.2, atk: 0, pt: 0 });
@@ -33,7 +33,7 @@ function updateElite(e, dt, p, rate, bs) {
 }
 // derrotado: cristais grandes e o baú (chamado por killEnemy)
 function eliteMorre(e, m) {
-  S.elite = null;
+  S.elite = null; S.moedas = (S.moedas || 0) + ROTA.moedas.elite;
   for (let k = 0; k < ELITE.cristais; k++) S.gems.push({ x: e.x + Math.cos(k / ELITE.cristais * TAU) * 26, y: e.y + Math.sin(k / ELITE.cristais * TAU) * 26, v: 3 * m });
   (S.baus = S.baus || []).push({ x: e.x, y: e.y, t: 0 });
   S.banner = { t: 2.5, text: e.nome + ' derrotado! Pegue o baú!' };

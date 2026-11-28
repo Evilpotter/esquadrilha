@@ -31,11 +31,14 @@ function openReward() {
   S.sel = { kind: 'boss', lock: .6, cur: [0, 0], opts: S.players.map(bossOpts), done: S.players.map(() => false) };
 }
 function choose(pi, j) {
+  if (S.mode === 'rota') return rotaVota(pi, j); // js/telas/rota.js (os testes usam choose em qualquer tela)
+  if (S.mode === 'loja') return lojaSair();
   const s = S.sel;
   if (!s || s.done[pi] || s.lock > 0 || !s.opts[pi] || j >= s.opts[pi].length) return;
   const p = S.players[pi], o = s.opts[pi][j];
   s.cur[pi] = j;
   if (s.kind === 'lv') { o.apply(p); if (s.bau) o.apply(p); } // baú: em dobro
+  else if (s.kind === 'oficina') oficinaAplica(p, o);
   else if (o.kind === 'new') p.weapons.push(newWeapon(o.type));
   else { o.u.apply(o.w); o.w.lvl++; }
   s.done[pi] = true;
@@ -45,14 +48,13 @@ function choose(pi, j) {
   }
 }
 function closeSel() {
-  const kind = S.sel.kind, bau = S.sel.bau;
+  const kind = S.sel.kind, bau = S.sel.bau, extra = S.sel.extra;
   S.sel = null; S.mode = 'play';
   if (kind === 'lv' && !bau) impNivel(); // faixa "NÍVEL X!" (js/visual/impacto.js)
   if (kind === 'boss') {
-    S.phase++; skinOnPhase(S.phase); S.phaseT = 0; S.bossSpawned = false; S.spawnT = 1.5; S.eliteFeito = false; S.elite = null; S.baus = [];
-    nextScene(); S.enemies = []; S.ebullets = []; S.hazards = [];
-    S.banner = { t: 2.5, text: 'Fase ' + S.phase + ' · ' + SCENES[S.scene].name };
-    impEntrada(); // naves descem do céu
+    if (extra === 'loja') return;                                         // compra da Loja: só a recompensa
+    if (!extra && rotaTipo().premioExtra) { openRewardExtra('perigo'); return; } // Rota do Perigo: prêmio extra
+    openRota(); // escolha do caminho da próxima fase (js/telas/rota.js)
   }
 }
 function selKey(code) {

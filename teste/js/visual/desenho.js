@@ -160,13 +160,14 @@ function drawHud() {
   txt('Fase ' + S.phase + ' · ' + SCENES[S.scene].name, 14, 24, 17, '#fff');
   txt('Nível ' + S.level, W - 14, 24, 17, '#7dff8a', 'right');
   txt('Abates ' + S.kills, W / 2, 24, 14, '#cfe3f5', 'center', 500);
+  drawMoedasHud(); // moedas da dupla (js/visual/rota.js)
   bar(0, 34, W, 7, S.xp / S.xpNext, '#7dff8a');
   if (S.bosses.length) {
     let hp = 0, mx = 0; for (const b of S.bosses) { hp += Math.max(0, b.hp); mx += b.maxHp; }
     { const bw = Math.min(W - 120, 800); bar((W - bw) / 2, 58, bw, 10, hp / mx, '#ff4a4a'); }
     txt(S.bossName, W / 2, 84, 13, '#ffd0d0', 'center', 600);
   } else if (!S.bossSpawned) {
-    bar(14, 44, W - 28, 3, S.phaseT / PHASE_LEN, '#ffcf60', 'rgba(0,0,0,.25)');
+    bar(14, 44, W - 28, 3, S.phaseT / faseLen(), '#ffcf60', 'rgba(0,0,0,.25)');
   }
   drawEliteHud(); // barra do elite e coroa na barra da fase (js/visual/elite.js)
   S.players.forEach((p, i) => {
@@ -198,8 +199,11 @@ function drawSel() {
   cx.fillStyle = 'rgba(5,12,22,.78)'; cx.fillRect(0, 0, W, H);
   const s = S.sel, L = selLayout();
   const boss = s.kind === 'boss';
-  txt(boss ? 'Chefão derrotado!' : s.bau ? 'Baú do tesouro!' : 'Nível ' + S.level + '!', W / 2, boss || s.bau ? 66 : 72, 30, boss || s.bau ? '#ffd36b' : '#7dff8a', 'center', 800);
+  const ofi = s.kind === 'oficina';
+  const titulo = s.extra === 'perigo' ? 'Prêmio da Rota do Perigo!' : s.extra === 'loja' ? 'Compra da Loja da Ilha' : boss ? 'Chefão derrotado!' : s.bau ? 'Baú do tesouro!' : ofi ? 'Oficina' : 'Nível ' + S.level + '!';
+  txt(titulo, W / 2, boss || s.bau || ofi ? 66 : 72, 30, ofi ? '#9ad0a0' : boss || s.bau ? '#ffd36b' : '#7dff8a', 'center', 800);
   if (boss) txt('Escolha 1 recompensa: nova arma ou melhoria forte', W / 2, 94, 14, '#e8eef5', 'center', 500);
+  if (ofi) txt('Troque ou afine uma arma antes de voar', W / 2, 94, 14, '#e8eef5', 'center', 500);
   if (s.bau) txt('Melhoria em dobro: escolha 1', W / 2, 94, 14, '#e8eef5', 'center', 500);
   for (let pi = 0; pi < S.np; pi++) {
     const P = L.panels[pi], top = P.top, c = PCOL[pi];
@@ -284,6 +288,8 @@ function draw() {
   if (S.mode === 'ship') { drawShipSelect(); return; }
   drawGame();
   if (S.mode === 'levelup' || S.mode === 'reward') drawSel();
+  if (S.mode === 'rota') drawRota(); // js/visual/rota.js
+  if (S.mode === 'loja') drawLoja();
   if (S.mode === 'paused') drawMenu();
   if (S.mode === 'gameover') {
     cx.fillStyle = 'rgba(5,12,22,.75)'; cx.fillRect(0, 0, W, H);

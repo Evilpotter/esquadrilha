@@ -53,8 +53,9 @@ function drawEliteHud() {
     bar((W - bw) / 2, 58, bw, 8, e.hp / e.maxHp, e.furia ? '#ff7a4a' : '#ffcf40');
     txt('★ ' + e.nome + ' ★', W / 2, 82, 13, '#ffe7a0', 'center', 700);
   }
-  if (!S.bossSpawned && !S.eliteFeito && ELITE.cenas[S.scene]) {
-    const x = 14 + (W - 28) * ELITE.quando;
+  const ts = eliteTempos();
+  if (!S.bossSpawned && ELITE.cenas[S.scene]) for (let k = S.elitesFeitos || 0; k < ts.length; k++) {
+    const x = 14 + (W - 28) * ts[k];
     cx.fillStyle = '#ffd34a'; cx.strokeStyle = '#24160c'; cx.lineWidth = 1.5;
     cx.beginPath(); cx.moveTo(x - 6, 52); cx.lineTo(x - 7, 45); cx.lineTo(x - 3, 48); cx.lineTo(x, 43); cx.lineTo(x + 3, 48); cx.lineTo(x + 7, 45); cx.lineTo(x + 6, 52); cx.closePath(); cx.fill(); cx.stroke();
   }

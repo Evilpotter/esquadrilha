@@ -2,7 +2,7 @@
 // ---------- Spawns ----------
 function addEnemy(type, x, y, extra) {
   const t = ETYPES[type];
-  const hp = t.hp * hpMult();
+  const hp = t.hp * hpMult() * rotaVida(); // Rota do Perigo: inimigos mais fortes
   const e = Object.assign({ type, x, y, x0: x, r: t.r, hp, maxHp: hp, t: 0, flash: 0, shootT: rnd(.5, 1.5), stopY: rnd(110, 260), stay: 0 }, extra || {});
   S.enemies.push(e);
   return e;

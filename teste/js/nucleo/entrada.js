@@ -18,6 +18,10 @@ function onKey(code) {
     // habilidade ativa: J1 Espaço, J2 Enter (com 1 jogador, os dois) – js/naves/habilidades.js
     if (code === 'Space') usarHab(0);
     if (code === 'Enter' || code === 'NumpadEnter') usarHab(S.np === 2 ? 1 : 0);
+  } else if (S.mode === 'rota') {
+    rotaKey(code); // js/telas/rota.js
+  } else if (S.mode === 'loja') {
+    lojaKey(code);
   } else if (S.mode === 'paused') {
     menuKey(code);
   } else if (S.mode === 'levelup' || S.mode === 'reward') {
@@ -40,6 +44,10 @@ cv.addEventListener('pointerdown', e => {
     for (const c of shipLayout().cards) if (g.x > c.x && g.x < c.x + c.w && g.y > c.y && g.y < c.y + c.h) { S.ss.cur[c.pi] = c.j; shipChoose(c.pi, c.j); }
   } else if (S.mode === 'levelup' || S.mode === 'reward') {
     for (const c of selLayout().cards) if (g.x > c.x && g.x < c.x + c.w && g.y > c.y && g.y < c.y + c.h) choose(c.pi, c.j);
+  } else if (S.mode === 'rota') {
+    rotaClick(g);
+  } else if (S.mode === 'loja') {
+    lojaClick(g);
   } else if (S.mode === 'gameover') {
     S = { mode: 'title' };
   } else if (S.mode === 'play' && habBotaoToque(g)) {

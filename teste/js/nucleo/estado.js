@@ -19,6 +19,7 @@ function newGame(n, ships, skins) {
     bosses: [], hazards: [], bossName: '', bossSpawned: false, bossTimer: 0, rewardT: 0, overT: 0,
     banner: null, scene: 'sea', sel: null, kills: 0, touch: null, shake: 0,
   };
+  S.moedas = 0; S.rota = 'normal'; // moedas da dupla e caminho da fase (Rota da campanha, js/telas/rota.js)
   startScene();
   impEntrada(); // naves descem do céu (js/visual/impacto.js)
 }

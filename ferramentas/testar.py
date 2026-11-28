@@ -12,6 +12,7 @@ Comandos:
   piratas     Mar dos Piratas: joga 150 s nas fases 1, 3 e 5 (1 e 2 jogadores) e fotografa -> dist/piratas-*.png
   reino       Reino Encantado: joga 150 s nas fases 1, 3 e 5 (1 e 2 jogadores) e fotografa -> dist/reino-*.png
   elite       mini-chefe no meio da fase: aparece, ataca, solta o baú, foge; não vira aliado -> dist/elite-jogo.png
+  rota        rota da campanha: escolha do caminho, sorteio, tesouro, perigo, oficina, loja -> dist/rota-*.png
   habilidades cada nave usa a habilidade ativa sempre que pronta (ondas, chefão, 2 jogadores); confere e fotografa -> dist/habilidades.png
   chefoes     luta 40 s com cada chefão (1 e 2 jogadores) e grava o resumo -> dist/chefoes.json
               (mesmo arquivo antes/depois = comportamento igual)
@@ -443,6 +444,89 @@ def elite(p):
     b.close()
 
 
+def rota(p):
+    """Rota da campanha: depois do chefão aparece a escolha do caminho; confere votação, sorteio e cada tipo de caminho."""
+    b, pg = abrir(p)
+    res = pg.evaluate("""() => {
+      const g = window.__g, out = {};
+      const escolheTudo = () => { if (g.S.sel) g.S.sel.lock = 0; if (g.S.rotaSel) g.S.rotaSel.lock = 0; if (g.S.loja) g.S.loja.lock = 0; for (let k = 0; k < 2; k++) try { g.choose(k, 0); } catch (e) {} };
+      const passa = (seg, f) => { for (let i = 0; i < 60 * seg; i++) { if (f && f()) return true; g.step(1 / 60); } return false; };
+      // 1) chefão cai -> recompensa -> rota
+      g.newGame(2, [0, 4]); g.S.scene = 'sea'; for (const pl of g.S.players) pl.inv = 1e9;
+      spawnBoss(); passa(3); for (const bo of g.S.bosses) dealDmg(bo, 1e9, g.S.players[0]);
+      passa(8, () => g.S.mode === 'reward'); out.recompensa = g.S.mode === 'reward';
+      escolheTudo(); passa(2, () => g.S.mode === 'rota'); out.abriuRota = g.S.mode === 'rota';
+      const r = g.S.rotaSel; out.opcoes = r && r.opts.map(o => o.tipo + '@' + o.cena);
+      out.temNormal = !!(r && r.opts.some(o => o.tipo === 'normal'));
+      out.cenasOk = !!(r && new Set(r.opts.map(o => o.cena)).size === r.opts.length && r.opts.every(o => o.cena !== 'sea'));
+      out.moedas = g.S.moedas;
+      // votos diferentes -> sorteio entre os votados
+      r.lock = 0; rotaVota(0, 0); rotaVota(1, 2);
+      const votados = [r.opts[0], r.opts[2]];
+      passa(4, () => g.S.mode !== 'rota'); out.fase2 = g.S.phase;
+      out.sorteioOk = votados.some(o => o.tipo === g.S.rota && o.cena === g.S.scene);
+      // 2) cada tipo de caminho
+      const fase = (tipo, cena, ships) => { g.newGame(2, ships || [0, 4]); g.S.scene = 'sea'; for (const pl of g.S.players) pl.inv = 1e9; iniciarFase(tipo, cena); };
+      // normal: 1 elite
+      fase('normal', 'reino'); let elites = 0, matou = 0;
+      passa(125, () => { if (g.S.mode !== 'play') escolheTudo(); const e = eliteVivo(); if (e && !e.contado) { e.contado = true; elites++; dealDmg(e, 1e9, g.S.players[0]); matou++; } return false; });
+      out.normalElites = elites;
+      // tesouro: sem elite, 2 baús
+      fase('tesouro', 'desert'); elites = 0; let baus = 0;
+      passa(125, () => { if (g.S.mode !== 'play') escolheTudo(); if (eliteVivo()) elites++; baus = Math.max(baus, g.S.bausRota || 0); return false; });
+      out.tesouro = { elites, baus };
+      // perigo: inimigos +40% de vida, 2 elites e prêmio extra
+      fase('perigo', 'space'); elites = 0;
+      const e1 = addEnemy('ufo', 100, 100), vidaP = e1.maxHp; e1.dead = true;
+      passa(125, () => { if (g.S.mode !== 'play') escolheTudo(); const e = eliteVivo(); if (e && !e.contado) { e.contado = true; elites++; dealDmg(e, 1e9, g.S.players[0]); } return false; });
+      g.S.rota = 'normal'; const e2 = addEnemy('ufo', 100, 100), vidaN = e2.maxHp; e2.dead = true; g.S.rota = 'perigo';
+      out.perigo = { elites, vida: +(vidaP / vidaN).toFixed(2) };
+      passa(10, () => g.S.bosses.length > 0);
+      for (const bo of g.S.bosses) dealDmg(bo, 1e9, g.S.players[0]);
+      passa(8, () => g.S.mode === 'reward'); escolheTudo(); passa(2, () => (g.S.sel && g.S.sel.extra) || g.S.mode === 'rota');
+      out.perigo.extra = g.S.mode === 'reward' && g.S.sel && g.S.sel.extra === 'perigo';
+      escolheTudo(); passa(2, () => g.S.mode === 'rota'); out.perigo.depoisRota = g.S.mode === 'rota';
+      // oficina: tela de troca e fase de 40 s
+      g.newGame(1, [0]); g.S.players[0].inv = 1e9; g.S.players[0].weapons.push(newWeapon('spread')); g.S.players[0].weapons[1].dmgM = 1.6;
+      iniciarFase('oficina', 'piratas');
+      out.oficina = { tela: g.S.mode === 'levelup' && g.S.sel.kind === 'oficina', opcoes: g.S.sel.opts[0].map(o => o.kind) };
+      const antes = g.S.players[0].weapons.map(w => w.type).join(','); g.S.sel.lock = 0; g.choose(0, 0); passa(1);
+      const depois = g.S.players[0].weapons.map(w => w.type).join(',');
+      out.oficina.mudou = antes !== depois || g.S.players[0].weapons.some(w => w.dmgM > 1.6);
+      out.oficina.bonus = g.S.players[0].weapons[1].dmgM >= 1.6;
+      let tChefe = null; passa(60, () => { if (g.S.mode !== 'play') escolheTudo(); if (g.S.bossSpawned && tChefe === null) tChefe = g.S.phaseT; return tChefe !== null; });
+      out.oficina.chefeEm = tChefe && Math.round(tChefe);
+      // loja: compras e saída
+      g.newGame(2, [1, 3]); for (const pl of g.S.players) { pl.inv = 1e9; pl.hp = 30; } g.S.moedas = 300;
+      iniciarFase('loja', 'reino'); out.loja = { tela: g.S.mode === 'loja' }; g.S.loja.lock = 0;
+      lojaComprar(0); lojaComprar(2); lojaComprar(3); lojaComprar(3);
+      out.loja.moedas = g.S.moedas; out.loja.vidaCheia = g.S.players.every(pl => pl.hp === pl.maxHp);
+      lojaComprar(ROTA.loja.length); let telas = [];
+      passa(6, () => { if (g.S.mode !== 'play') { telas.push(g.S.sel ? (g.S.sel.extra || (g.S.sel.bau ? 'bau' : g.S.sel.kind)) : g.S.mode); escolheTudo(); } return false; });
+      out.loja.telas = [...new Set(telas)];
+      return out;
+    }""")
+    print('rota:', res)
+    if not (res['recompensa'] and res['abriuRota']): erros.append('Rota: a escolha do caminho não abriu depois do chefão')
+    if not res['temNormal'] or not res['cenasOk']: erros.append('Rota: opções erradas ' + str(res['opcoes']))
+    if res['fase2'] != 2 or not res['sorteioOk']: erros.append('Rota: votação/sorteio não começou a fase 2 no caminho votado')
+    if res['normalElites'] != 1: erros.append(f'Rota: caminho normal com {res["normalElites"]} elites')
+    if res['tesouro'] != {'elites': 0, 'baus': 2}: erros.append(f'Rota: Ilha do Tesouro errada {res["tesouro"]}')
+    pe = res['perigo']
+    if pe['elites'] != 2 or abs(pe['vida'] - 1.4) > .01 or not pe['extra'] or not pe['depoisRota']: erros.append(f'Rota: Rota do Perigo errada {pe}')
+    of = res['oficina']
+    if not of['tela'] or not of['mudou'] or not of['bonus'] or not of['chefeEm'] or of['chefeEm'] > 42: erros.append(f'Rota: Oficina errada {of}')
+    lo = res['loja']
+    if not lo['tela'] or not lo['vidaCheia'] or 'bau' not in lo['telas'] or 'loja' not in lo['telas']: erros.append(f'Rota: Loja errada {lo}')
+    # fotos: mapa da rota, oficina e loja
+    pg.evaluate("""() => { const g = window.__g; g.newGame(2, [3, 5]); g.S.scene = 'sea'; g.S.moedas = 137; for (let i = 0; i < 30; i++) g.step(1/60); openRota(); g.S.rotaSel.opts = [{ tipo: 'tesouro', cena: 'piratas' }, { tipo: 'normal', cena: 'reino' }, { tipo: 'perigo', cena: 'space' }];
+      for (let i = 0; i < 50; i++) g.step(1/60); g.S.rotaSel.cur = [0, 2]; rotaVota(1, 2); g.draw(); }""")
+    pg.screenshot(path=str(dist / f'rota-mapa-{vw}.png'))
+    pg.evaluate("""() => { const g = window.__g; g.newGame(1, [0]); g.S.moedas = 75; iniciarFase('loja', 'reino'); for (let i = 0; i < 40; i++) g.step(1/60); g.S.loja.cur = 2; g.draw(); }""")
+    pg.screenshot(path=str(dist / f'rota-loja-{vw}.png'))
+    b.close()
+
+
 def chefoes(p):
     import json, hashlib
     b, pg = abrir(p)
@@ -536,7 +620,7 @@ def habilidades(p):
 
 from playwright.sync_api import sync_playwright
 CMDS = {'fumaca': [fumaca], 'fotos': [fotos], 'bumerangues': [bumerangues], 'bestiario': [bestiario], 'chefoes': [chefoes],
-        'pirata': [pirata], 'fenix': [fenix], 'hypnos': [hypnos], 'piratas': [piratas], 'habilidades': [habilidades], 'reino': [reino], 'elite': [elite], 'todos': [fumaca, fotos, bumerangues, bestiario]}
+        'pirata': [pirata], 'fenix': [fenix], 'hypnos': [hypnos], 'piratas': [piratas], 'habilidades': [habilidades], 'reino': [reino], 'elite': [elite], 'rota': [rota], 'todos': [fumaca, fotos, bumerangues, bestiario]}
 with sync_playwright() as p:
     for fn in CMDS[a.cmd]:
         fn(p)

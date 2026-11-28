@@ -3,6 +3,8 @@ function step(dt) {
   bgScroll += dt * (S.mode === 'play' || S.mode === 'title' || (S.mode === 'ship' && !S.ss.add) ? 60 : 0);
   titleT += dt;
   if (S.mode === 'ship') { stepShip(dt); return; }
+  if (S.mode === 'rota') { stepRota(dt); return; } // escolha do caminho (js/telas/rota.js)
+  if (S.mode === 'loja') { stepLoja(dt); return; }
   if (S.mode === 'levelup' || S.mode === 'reward') {
     const s = S.sel;
     if (s.lock > 0) s.lock -= dt;
@@ -21,9 +23,9 @@ function step(dt) {
   // fase / chefão
   S.phaseT += dt;
   if (!S.bossSpawned) {
-    if (S.phaseT < PHASE_LEN) {
-      if (!S.eliteFeito && S.phaseT >= PHASE_LEN * ELITE.quando) spawnElite(); // mini-chefe no meio da fase
-      S.spawnT -= dt * (eliteVivo() ? ELITE.ondas : 1);
+    if (S.phaseT < faseLen()) {
+      rotaPasso(); // elites e baús conforme o caminho da fase (js/telas/rota.js)
+      S.spawnT -= dt * (eliteVivo() ? ELITE.ondas : 1) * rotaOndas();
       if (S.spawnT <= 0) { spawnWave(); S.spawnT = Math.max(1.05, 2.9 - .15 * S.phase) * rnd(.8, 1.2) * (S.np === 2 ? .9 : 1) / Math.pow(W / 540, .6); }
     } else {
       S.bossSpawned = true; S.bossTimer = BOSS_ESPERA; S.banner = { t: 2.5, text: 'Chefão chegando!' };
@@ -197,5 +199,6 @@ function step(dt) {
   for (const f of S.fx) { f.t += dt; if (f.vx !== undefined) { f.x += f.vx * dt; f.y += f.vy * dt; } }
   S.fx = S.fx.filter(f => f.t < f.life);
 
+  if (S.fortePend > 0 && S.mode === 'play' && S.overT <= 0) { S.fortePend--; openRewardExtra('loja'); } // compra da Loja
   if ((S.pendingLv > 0 || S.bauPend > 0) && S.mode === 'play' && S.overT <= 0) openLevelUp();
 }

@@ -25,6 +25,7 @@ function killEnemy(e, p, src) {
   if (e.type === 'splitter') for (const s of [-1, 1]) addEnemy('mini', e.x + s * 12, e.y, { vx: s * 110 });
   if (e.type === 'rock' && e.big) for (const s of [-1, 1]) addRock(e.x + s * 10, e.y, 13, false, s * rnd(60, 100));
   S.kills++; if (p) p.kills++;
+  S.moedas = (S.moedas || 0) + ROTA.moedas.abate; // moedas da dupla (Loja da Ilha)
   boom(e.x, e.y, e.r * 1.6, '#ffb040');
   impMorte(e); // avião cai, cratera, barco afunda, pausa de impacto (só visual)
   const m = xpMult(); // Saraivada da Âncora Negra: XP em dobro
@@ -57,6 +58,7 @@ function hurt(p, dmg) {
   }
 }
 function bossDie(b) {
+  S.moedas = (S.moedas || 0) + ROTA.moedas.chefao;
   skinOnBoss(BOSS_ORDER[(S.phase - 1) % BOSS_ORDER.length]);
   for (let k = 0; k < 8; k++) setTimeoutFx(k * .12, () => boom(b.x + rnd(-60, 60), b.y + rnd(-40, 40), 70, '#ffa030'));
   S.ebullets = []; S.hazards = [];
