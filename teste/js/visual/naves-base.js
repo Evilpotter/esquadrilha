@@ -253,3 +253,19 @@ function drawArtilheiroShip(x, y, s, c1, c2, tilt, flash, skin) {
   if (!flash) naveEnfeite(C, 0, -26, 0, 1, t);
   cx.restore();
 }
+
+// ---------- Penas de aço: tiro do Falcão (29/11/2026) ----------
+// pena metálica apontando para onde vai; borda na cor do tiro da skin; perseguindo = brilho e rastro
+function drawPenaAco(b) {
+  const a = Math.atan2(b.vx, -b.vy), g = b.grande ? 1.45 : 1.05, col = b.explo ? '#ffb347' : (b.color || '#fff4a0');
+  cx.save(); cx.translate(b.x, b.y); cx.rotate(a); cx.scale(g, g);
+  if (b.homing) { cx.globalAlpha = .3; cx.fillStyle = col; cx.beginPath(); cx.ellipse(0, 4, 6, 13, 0, 0, TAU); cx.fill(); cx.globalAlpha = 1; }
+  cx.fillStyle = col;                                   // pena: ponta fina na frente, larga atrás
+  cx.beginPath(); cx.moveTo(0, -11); cx.quadraticCurveTo(5, -4, 4, 6); cx.lineTo(1.5, 10); cx.lineTo(0, 7); cx.lineTo(-1.5, 10); cx.lineTo(-4, 6); cx.quadraticCurveTo(-5, -4, 0, -11); cx.fill();
+  cx.fillStyle = 'rgba(255,255,255,.55)';               // brilho do metal num dos lados
+  cx.beginPath(); cx.moveTo(0, -9); cx.quadraticCurveTo(3.2, -3, 2.6, 5); cx.lineTo(0, 6); cx.closePath(); cx.fill();
+  cx.strokeStyle = SKIN_OUT; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, -11); cx.quadraticCurveTo(5, -4, 4, 6); cx.lineTo(1.5, 10); cx.lineTo(0, 7); cx.lineTo(-1.5, 10); cx.lineTo(-4, 6); cx.quadraticCurveTo(-5, -4, 0, -11); cx.stroke();
+  cx.beginPath(); cx.moveTo(0, -9); cx.lineTo(0, 12); cx.stroke();          // haste
+  cx.beginPath(); cx.moveTo(-3.6, 1); cx.lineTo(-1, 2.5); cx.moveTo(3.6, 1); cx.lineTo(1, 2.5); cx.stroke(); // fendas da pena
+  cx.restore();
+}

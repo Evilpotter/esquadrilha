@@ -57,7 +57,6 @@ function step(dt) {
       if (dd > 1) { p.x += dx / dd * Math.min(dd, mv); p.y += dy / dd * Math.min(dd, mv); mx = Math.sign(dx); }
     }
     p.x = clamp(p.x, 20, W - 20); p.y = clamp(p.y, 80, H - 70);
-    mergulhoPasso(p, dt); // habilidade do Falcão (js/naves/habilidades.js)
     p.tilt += (mx - p.tilt) * Math.min(1, dt * 10);
     if (p.inv > 0) p.inv -= dt;
     if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
@@ -76,13 +75,14 @@ function step(dt) {
     skinBoomTrail(b, dt);
     if (b.anc && moveAncora(b, dt)) continue;
     if (b.homing) {
-      let best = null, bd = 1e12;
-      for (const t of T) if (!t.dead) { const dd = d2(t, b); if (dd < bd) { bd = dd; best = t; } }
+      let best = b.alvo && !b.alvo.dead ? b.alvo : null, bd = 1e12; // alvo marcado (penas da Tempestade) ou o mais perto
+      if (!best) for (const t of T) if (!t.dead) { const dd = d2(t, b); if (dd < bd) { bd = dd; best = t; } }
       if (best) {
+        const giro = b.giro || 5, vMax = b.velMax || 620;
         const a = Math.atan2(b.vy, b.vx), ta = Math.atan2(best.y - b.y, best.x - b.x);
         let da = ta - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-        const na = a + clamp(da, -5 * dt, 5 * dt), sp = Math.hypot(b.vx, b.vy) + 300 * dt;
-        b.vx = Math.cos(na) * Math.min(sp, 620); b.vy = Math.sin(na) * Math.min(sp, 620);
+        const na = a + clamp(da, -giro * dt, giro * dt), sp = Math.hypot(b.vx, b.vy) + 300 * dt;
+        b.vx = Math.cos(na) * Math.min(sp, vMax); b.vy = Math.sin(na) * Math.min(sp, vMax);
       }
     }
     if (b.boom) {

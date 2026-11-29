@@ -2,8 +2,8 @@
 // stats: 0 a 5 pontos, só para mostrar na tela de escolha
 const SHIPS = [
   { id: 'falcon', name: 'Falcão', weapon: 'gun', rate: 1.25, tag: 'Nave base',
-    desc: 'Tiro reto e rápido. Começa com +25% de velocidade de ataque.',
-    short: 'Tiro reto e rápido. +25% de velocidade de ataque.',
+    desc: 'Atira penas de aço retas e rápidas. Começa com +25% de velocidade de ataque.',
+    short: 'Penas de aço retas e rápidas. +25% de velocidade de ataque.',
     stats: [['Dano', 4], ['Cadência', 5], ['Perfuração', 1], ['Área', 0]] },
   { id: 'boomer', name: 'Bumerangue', weapon: 'boomerang', rate: 1, tag: 'Atravessa tudo',
     desc: 'Lança um disco que atravessa todos os inimigos, faz a curva e volta para a nave acertando de novo. Dano um pouco menor.',

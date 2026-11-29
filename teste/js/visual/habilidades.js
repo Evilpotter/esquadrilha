@@ -1,5 +1,5 @@
 // ---------- Habilidades ativas: desenho (desde 1.2.0) ----------
-// Lâminas do Ciclone, fúria e rastro do Mergulho, cone da Baforada, mísseis e miras do Bombardeio,
+// Espiral de bumerangues, brilho da Tempestade de penas, cone da Baforada, mísseis e miras do Bombardeio,
 // balas de canhão da Saraivada, anel da Onda psíquica, ícone de recarga no HUD e botão ★ do celular.
 
 function isToque() {
@@ -10,14 +10,6 @@ function isToque() {
 // ---------- Em volta da nave (antes de desenhar a nave) ----------
 function drawHabAntes(p) {
   const t = performance.now() / 1000;
-  // fúria do Falcão: aura laranja pulsando e riscos de velocidade
-  if (p.furiaT > 0) {
-    cx.save(); cx.globalAlpha = .25 + .15 * Math.sin(t * 20); cx.fillStyle = '#ffb347';
-    cx.beginPath(); cx.arc(p.x, p.y, 36, 0, TAU); cx.fill();
-    cx.globalAlpha = .6; cx.strokeStyle = '#fff4a0'; cx.lineWidth = 2;
-    for (let k = 0; k < 4; k++) { const ox = (k - 1.5) * 12, u = (t * 4 + k * .27) % 1; cx.beginPath(); cx.moveTo(p.x + ox, p.y + 24 + u * 30); cx.lineTo(p.x + ox, p.y + 34 + u * 30); cx.stroke(); }
-    cx.restore();
-  }
   // Baforada de fogo: cone de 90° para a frente até a borda da tela
   if (p.bafT > 0) {
     const h = HAB.phoenix, f = fenixFogo(p.skin), ox = p.x, oy = p.y - 24, R = Math.hypot(W, oy) + 20, meia = h.abertura / 2;
@@ -37,19 +29,34 @@ function drawHabAntes(p) {
 }
 // ---------- Depois da nave ----------
 function drawHabDepois(p) {
-  if (p.cicloneT > 0) {
-    const h = HAB.boomer, C = naveCor(p.skin, PCOL[p.i].body, PCOL[p.i].dark), { st } = naveKit(C, false);
-    const cor = C.contorno ? C.enfeite : '#7ff0c8', k0 = Math.min(1, p.cicloneT / .3);
-    cx.save(); cx.globalAlpha = .18 * k0; cx.strokeStyle = cor; cx.lineWidth = h.tamanho * 1.4;
-    cx.beginPath(); cx.arc(p.x, p.y, h.raio, 0, TAU); cx.stroke(); cx.restore();
-    cx.save(); cx.globalAlpha = k0;
-    for (let k = 0; k < h.laminas; k++) { const bp = laminaPos(p, k); miniBumerangue(bp.x, bp.y, h.tamanho, p.cicloneAng * 2.5, cor, C.escuro, false, st); }
-    cx.restore();
+  // Tempestade de penas: brilho em volta enquanto as penas perseguem
+  if (p.penasT > 0) {
+    const t = performance.now() / 1000, k0 = Math.min(1, p.penasT / .4);
+    cx.save(); cx.globalAlpha = (.18 + .08 * Math.sin(t * 14)) * k0; cx.strokeStyle = penaCor(p); cx.lineWidth = 3;
+    cx.beginPath(); cx.arc(p.x, p.y, 38, 0, TAU); cx.stroke(); cx.restore();
   }
 }
 
 // ---------- Balas ----------
 function drawHabBala(b) {
+  if (b.type === 'hab_bumerangue') {
+    // rastro: risco contínuo pelo caminho da espiral (últimos 0,35 s), afinando e sumindo
+    const h = HAB.boomer, pos = tt => { const R = 20 + (b.Rmax - 20) * Math.min(1, tt / h.tempo), a = b.a0 + tt * h.giro; return [b.ox + Math.cos(a) * R, b.oy + Math.sin(a) * R]; };
+    cx.save(); cx.lineCap = 'round'; cx.strokeStyle = b.color;
+    const N = 14;
+    for (let i = 0; i < N; i++) {
+      const t1 = b.t - i * .025, t0 = t1 - .025; if (t0 <= 0) break;
+      const [x1, y1] = pos(t1), [x0, y0] = pos(t0);
+      cx.globalAlpha = .45 * (1 - i / N) * Math.min(1, b.life / .2); cx.lineWidth = b.r * .8 * (1 - i / N) + 2;
+      cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke();
+    }
+    cx.restore();
+    const fim = Math.min(1, b.life / .2);
+    cx.save(); cx.globalAlpha = fim; cx.translate(b.x, b.y); cx.scale(2.1, 2.1);
+    if (!(b.sk && drawSkinBoomerang(b.sk, 0, 0, b.rot, false))) drawBoomerang(0, 0, b.rot, b.color, false);
+    cx.restore();
+    return true;
+  }
   if (b.type === 'hab_missil') {
     cx.save(); cx.translate(b.x, b.y); cx.rotate(Math.atan2(b.vx, -b.vy));
     chamaForma(0, 8, 3, 9, Math.PI, '#ffb347', '#fff0b0', performance.now() / 1000, b.x);

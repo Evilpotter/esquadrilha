@@ -3,13 +3,16 @@
 // Escolhas do Rafael/Bryan em 25/11/2026. Comportamento em js/naves/habilidades.js; desenho em js/visual/habilidades.js.
 // recarga em segundos; dano multiplicado pelo dano do jogador (melhorias de nível).
 const HAB = {
-  // Falcão: avança rápido sem levar dano (acerta quem estiver no caminho) e depois fica em fúria
-  falcon:    { nome: 'Mergulho de rapina', recarga: 14,
-               mergulho: { tempo: .28, dist: 230, dano: 40, inv: .45 },
-               furia: { tempo: 4, cadencia: 1.7 } },          // todas as armas atiram 70% mais rápido por 4 s
-  // Bumerangue: lâminas giram em volta da nave cortando inimigos e destruindo tiros inimigos
-  boomer:    { nome: 'Ciclone de lâminas', recarga: 16, tempo: 5, laminas: 3, raio: 72, giro: 7,
-               dano: 22, intervalo: .3, tamanho: 14 },          // cada lâmina acerta o mesmo inimigo a cada 0,3 s
+  // Falcão (Rafael/Bryan, 29/11/2026; antes: Mergulho de rapina + fúria): solta uma tempestade de penas de aço
+  // perseguidoras, cada uma num alvo diferente, e por alguns segundos as penas do tiro normal também perseguem
+  falcon:    { nome: 'Tempestade de penas', recarga: 14,
+               penas: 16, rajadas: 2, intervalo: .15,      // 2 rajadas de 8 penas
+               dano: 12, vel: 520, velMax: 900, giro: 10, vida: 3,
+               tempo: 3 },                                 // segundos em que as penas do tiro normal perseguem
+  // Bumerangue (Rafael/Bryan, 29/11/2026; antes: Ciclone de lâminas): bumerangues saem da nave em espiral até a borda
+  // da tela, cortando inimigos, destruindo tiros inimigos e pegando os cristais de XP pelo caminho
+  boomer:    { nome: 'Espiral de bumerangues', recarga: 16, bumerangues: 8, tempo: 3, giro: 5,
+               dano: 45, intervalo: .25, tamanho: 26 },     // cada bumerangue acerta o mesmo inimigo a cada 0,25 s
   // Artilheiro: miras em até 8 inimigos e uma chuva de mísseis teleguiados (sobras vão no mais forte / chefão)
   artillery: { nome: 'Bombardeio', recarga: 20, alvos: 8, dano: 14, explosao: 40, vel: 560, mira: .35, intervalo: .05 },
   // Âncora Negra: saraivada de balas de canhão para todos os lados + XP em dobro por 5 s

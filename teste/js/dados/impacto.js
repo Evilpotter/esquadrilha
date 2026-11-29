@@ -19,6 +19,6 @@ const IMPACTO = {
   entrada: .9,                                 // nave desce do céu no começo da fase
   vitoria: 1.3,                                // looping ao vencer o chefão
   nivel: 1.4,                                  // faixa "NÍVEL X!" e anel de luz
-  pose: { boomer: .5, artillery: .35, pirate: .9, phoenix: .5, hypnos: .6 }, // animação ao usar a habilidade ★
+  pose: { falcon: .45, boomer: .5, artillery: .35, pirate: .9, phoenix: .5, hypnos: .6 }, // animação ao usar a habilidade ★
   particulasMax: 420,
 };

@@ -55,7 +55,7 @@ function drawGame() {
   for (const p of S.players) if (p.alive) drawHabAntes(p); // fúria do Falcão e Baforada da Fênix (js/visual/habilidades.js)
   S.players.forEach(p => {
     if (!p.alive) return;
-    if (p.inv > 0 && !(p.dashT > 0) && Math.floor(p.inv * 12) % 2) return;
+    if (p.inv > 0 && Math.floor(p.inv * 12) % 2) return;
     const c = PCOL[p.i];
     for (const w of p.weapons) if (w.type === 'drone') for (let k = 0; k < w.shots; k++) {
       const dp = dronePos(p, k);
@@ -74,7 +74,7 @@ function drawGame() {
     if (p.dragonT > 0) drawDragao(p, p.x, p.y, 0, p.skin, p.rastro, S.phaseT); // Dragão de água
     else drawShip(p.ship, p.x, p.y, 1, c.body, c.dark, p.tilt, false, p.skin);
     impNaveDepois();
-    drawHabDepois(p); // lâminas do Ciclone (js/visual/habilidades.js)
+    drawHabDepois(p); // brilho da Tempestade de penas (js/visual/habilidades.js)
     if (p.sh > 0) {
       cx.strokeStyle = 'rgba(120,230,255,' + (.25 + .5 * p.sh / Math.max(1, p.maxSh)) + ')'; cx.lineWidth = 2;
       cx.beginPath(); cx.arc(p.x, p.y, 28, 0, 7); cx.stroke();
@@ -101,6 +101,7 @@ function drawGame() {
       cx.fillStyle = 'rgba(199,139,255,.35)'; cx.beginPath(); cx.arc(b.x, b.y, b.r + 6, 0, 7); cx.fill();
       cx.fillStyle = '#efe0ff'; cx.beginPath(); cx.arc(b.x, b.y, b.r * .6, 0, 7); cx.fill();
     } else {
+      if (b.pena) { drawPenaAco(b); continue; } // Falcão: penas de aço (js/visual/naves-base.js)
       if (b.sk && drawSkinShot(b.sk, b.x, b.y, Math.atan2(b.vx, -b.vy), 1.45)) continue;
       cx.fillStyle = b.explo ? '#ffb347' : b.color;
       cx.beginPath(); cx.ellipse(b.x, b.y, b.r * .8, b.r * 1.8, Math.atan2(b.vx, -b.vy), 0, 7); cx.fill();
@@ -131,7 +132,7 @@ function drawGame() {
     cx.globalAlpha = 1;
   }
   impFrente(); // vento, fumaça da vida baixa, anéis, números de dano, "NÍVEL X!"
-  drawHabFx(); // rastro do Mergulho, miras, nome da habilidade, XP em dobro
+  drawHabFx(); // miras, nome da habilidade, XP em dobro
   drawClouds();
   cx.restore();
   impTela(); // borda vermelha (vida baixa) e clarão do chefão
@@ -174,7 +175,7 @@ function drawHud() {
     // lista de armas em linhas de até 170 px (a caixa cresce para cima)
     cx.font = '500 11px system-ui,-apple-system,"Segoe UI",sans-serif';
     const linhas = [];
-    for (const nome of p.weapons.map(w => WEAPONS[w.type].name.split(' ')[0] + (w.lvl > 1 ? ' +' + (w.lvl - 1) : ''))) {
+    for (const nome of p.weapons.map(w => (w.type === 'gun' && SHIPS[p.ship].id === 'falcon' ? 'Penas' : WEAPONS[w.type].name.split(' ')[0]) + (w.lvl > 1 ? ' +' + (w.lvl - 1) : ''))) {
       const l = linhas.length ? linhas[linhas.length - 1] + ' · ' + nome : nome;
       if (linhas.length && cx.measureText(l).width <= 170) linhas[linhas.length - 1] = l; else linhas.push(nome);
     }

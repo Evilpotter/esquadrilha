@@ -139,7 +139,7 @@ function impPasso(dt) {
     if (!p.alive || p.ovoT > 0) continue;
     // rastro de vento nas pontas das asas
     I.vento[i] = (I.vento[i] || 0) - dt;
-    if (Math.hypot(vx, vy) > IMPACTO.vento.vel && I.vento[i] <= 0 && !(p.dashT > 0)) {
+    if (Math.hypot(vx, vy) > IMPACTO.vento.vel && I.vento[i] <= 0) {
       I.vento[i] = IMPACTO.vento.cada;
       const a = (p.tilt || 0) * IMPACTO.inclina, ca = Math.cos(a), sa = Math.sin(a);
       for (const s of [-1, 1]) impPart(I.part2, { k: 'vento', x: p.x + s * 21 * ca, y: p.y + 4 + s * 21 * sa, t: 0, life: .22, vx: -vx * .15, vy: -vy * .15 + 40 });
@@ -161,11 +161,11 @@ function impNave(p) {
   const en = I.entra[p.i];
   if (en) { const u = clamp(en.t / IMPACTO.entrada, 0, 1), v = (1 - u) * (1 - u); o.sx = o.sy = 1 + 1.3 * v; o.alt = 1 + 3 * v; o.alfa = .35 + .65 * Math.min(1, u * 1.6); }
   if (I.vit && p.alive) { const u = clamp(I.vit.t / IMPACTO.vitoria, 0, 1), e = u * u * (3 - 2 * u), b = Math.sin(Math.PI * u); o.rot += TAU * e; o.sx *= 1 + .35 * b; o.sy *= 1 + .35 * b; o.alt *= 1 + 1.2 * b; }
-  if (p.dashT > 0) { o.sx *= .66; o.sy *= 1.14; }  // Falcão: encolhe as asas no mergulho
   const po = I.pose[p.i];
   if (po) {
     const u = clamp(po.t / po.max, 0, 1), b = Math.sin(Math.PI * u);
-    if (po.id === 'boomer') o.rot += TAU * u * u * (3 - 2 * u);
+    if (po.id === 'falcon') { o.sx *= 1 + .3 * b; o.sy *= 1 - .05 * b; } // Falcão: abre as asas soltando as penas
+    else if (po.id === 'boomer') o.rot += TAU * u * u * (3 - 2 * u);
     else if (po.id === 'artillery') { o.dy += 7 * (1 - u) * (1 - u); o.sx *= 1 - .06 * b; o.sy *= 1 - .06 * b; }
     else if (po.id === 'pirate') o.rot += Math.PI / 2 * b;
     else if (po.id === 'phoenix') { o.sx *= 1 + .28 * b; o.sy *= 1 + .18 * b; }

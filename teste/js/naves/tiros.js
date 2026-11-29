@@ -4,7 +4,7 @@ function firePlayer(p, dt) {
     const d = WEAPONS[w.type];
     if (w.type === 'saw' || w.type === 'parrot' || w.type === 'chick') continue; // serra, papagaio e filhote são atualizados à parte
     if (w.type === 'anchor' && p.dragonT > 0) continue;    // dragão de água: o jato substitui a âncora
-    w.t -= dt * p.rate * habCadencia(p); // fúria do Falcão
+    w.t -= dt * p.rate;
     if (w.t > 0) continue;
     w.t += d.cd * w.cdM;
     if (w.t < 0) w.t = 0;
@@ -18,7 +18,12 @@ function firePlayer(p, dt) {
       pierce: w.pierce, hit: null, explo: w.explosive, homing: !!d.homing, color: col, sk, life: 3, type: w.type,
     });
     if (w.type === 'gun') {
-      for (let k = 0; k < n; k++) { const o = k - (n - 1) / 2; mk(p.x + o * 9, p.y - 18, o * .05); }
+      // Falcão: o tiro da nave são penas de aço (só visual); na Tempestade de penas elas perseguem (js/naves/habilidades.js)
+      const pena = SHIPS[p.ship].id === 'falcon' && w.type === SHIPS[p.ship].weapon;
+      for (let k = 0; k < n; k++) {
+        const o = k - (n - 1) / 2; mk(p.x + o * 9, p.y - 18, o * .05);
+        if (pena) { const b = S.bullets[S.bullets.length - 1]; b.pena = true; if (p.penasT > 0) penaPersegue(b); }
+      }
     } else if (w.type === 'spread') {
       const arc = .35 + .07 * n;
       for (let k = 0; k < n; k++) mk(p.x, p.y - 14, n === 1 ? 0 : -arc / 2 + arc * k / (n - 1));

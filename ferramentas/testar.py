@@ -562,13 +562,15 @@ def habilidades(p):
         g.newGame(ships.length, ships); g.S.scene = sc; g.S.phase = ph; g.S.banner = null;
         if (chefao) { g.S.spawnT = 1e9; g.spawnBoss(); }
         for (const pl of g.S.players) pl.inv = 1e9;
-        const r = { usos: 0, dash: 0, furia: 0, ciclone: 0, missil: 0, bala: 0, xp2: 0, baf: 0, chamas3: 0, aliadosMax: 0, onda: 0 };
+        const r = { usos: 0, penas: 0, tempestade: 0, espiral: 0, missil: 0, bala: 0, xp2: 0, baf: 0, chamas3: 0, aliadosMax: 0, onda: 0 };
         for (let i = 0; i < 60 * seg; i++) {
           for (let k = 0; k < g.S.players.length; k++) if (g.usarHab(k)) r.usos++;
           g.step(1 / 60);
           const S = g.S;
           if (S.mode === 'levelup' || S.mode === 'reward') { for (let k = 0; k < S.players.length; k++) try { g.choose(k, 0); } catch (e) {} }
-          for (const q of S.players) { if (q.dashT > 0) r.dash++; if (q.furiaT > 0) r.furia++; if (q.cicloneT > 0) r.ciclone++; if (q.bafT > 0) r.baf++; }
+          for (const q of S.players) { if (q.penasT > 0) r.penas++; if (q.bafT > 0) r.baf++; }
+          if (S.bullets.some(x => x.pena && x.grande && x.homing)) r.tempestade++;
+          if (S.bullets.some(x => x.type === 'hab_bumerangue')) r.espiral++;
           if (S.bullets.some(x => x.type === 'hab_missil')) r.missil++;
           if (S.bullets.some(x => x.type === 'hab_bala')) r.bala++;
           if (S.bullets.some(x => x.type === 'hab_onda')) r.onda++;
@@ -588,7 +590,7 @@ def habilidades(p):
       out['0+5-2J'] = roda([0, 5], 'sea', 2, 60);
       out['4+3-2J'] = roda([4, 3], 'piratas', 2, 60);
       return out; }""")
-    reg = {0: ('dash', 'furia'), 1: ('ciclone',), 2: ('missil',), 3: ('bala', 'xp2'), 4: ('baf', 'chamas3'), 5: ('onda',)}
+    reg = {0: ('penas', 'tempestade'), 1: ('espiral',), 2: ('missil',), 3: ('bala', 'xp2'), 4: ('baf', 'chamas3'), 5: ('onda',)}
     for k, v in res.items():
         print('hab', k, v)
         if v['usos'] == 0: erros.append('habilidade não foi usada: ' + k)
@@ -597,7 +599,7 @@ def habilidades(p):
                 if not v[c]: erros.append(f'habilidade {k}: {c} não aconteceu')
     if max(v['aliadosMax'] for k, v in res.items() if k.startswith('5') or '+5' in k) <= 4: erros.append('Onda psíquica não passou do limite de 4 aliados')
     # fotos: cada habilidade em ação (fase 2 no Oceano, 8 s de ondas antes)
-    tempos = [.12, 1.0, .55, .4, 1.0, .35]
+    tempos = [.3, 1.1, .55, .4, 1.0, .35]
     shots = []
     for n in range(6):
         pg.evaluate(f"""() => {{ const g = window.__g; g.newGame(1, [{n}], ['classic']); g.S.scene = 'sea'; g.S.banner = null; g.S.phase = 2;

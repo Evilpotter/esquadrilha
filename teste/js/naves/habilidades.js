@@ -1,8 +1,8 @@
 // ---------- Habilidades ativas: uma por nave, no botão (desde 1.2.0) ----------
 // Números em js/dados/habilidades.js (HAB); desenho em js/visual/habilidades.js.
 // Botão: J1 Espaço · J2 Enter (com 1 jogador, os dois) · controle A · celular botão ★ (entrada.js / controle.js).
-// Campos no jogador: habT (recarga que falta; 0 = pronta) habMax · mergulho: dashT dashVx dashVy dashHit · furiaT ·
-// ciclone: cicloneT cicloneAng cicloneHits · baforada: bafT bafTick. Global: S.xpDobroT (Saraivada), S.habFx (efeitos).
+// Campos no jogador: habT (recarga que falta; 0 = pronta) habMax · Tempestade de penas: penasT · baforada: bafT bafTick.
+// Global: S.xpDobroT (Saraivada), S.habFx (efeitos). Espiral de bumerangues: balas 'hab_bumerangue' em S.bullets.
 
 function habDe(p) { return HAB[SHIPS[p.ship].id]; }
 function habPronta(p) { return p && p.alive && !(p.ovoT > 0) && !(p.habT > 0); }
@@ -26,16 +26,36 @@ function usarHab(i) {
 
 const HAB_USO = {
   falcon(p, h) {
-    const M = h.mergulho, dx = p.dirX || 0, dy = p.dirY === undefined ? -1 : p.dirY, dd = Math.hypot(dx, dy) || 1;
-    const vx = dd > .01 ? dx / dd : 0, vy = dd > .01 ? dy / dd : -1;
-    p.dashT = M.tempo; p.dashVx = vx * M.dist / M.tempo; p.dashVy = vy * M.dist / M.tempo; p.dashHit = new Set();
-    p.inv = Math.max(p.inv, M.inv);
-    p.furiaT = M.tempo + h.furia.tempo;
-    som('hab_mergulho', p.x);
+    // penas do tiro normal que já estão na tela passam a perseguir
+    for (const b of S.bullets) if (b.p === p && b.pena && !b.dead) penaPersegue(b);
+    p.penasT = h.tempo;
+    const game = S, por = Math.ceil(h.penas / h.rajadas);
+    for (let r = 0; r < h.rajadas; r++) setTimeoutFx(r * h.intervalo, () => {
+      if (S !== game || !p.alive) return;
+      const T = targets().filter(t => !t.dead && !t.invuln && t.y > -20 && t.y < H && t.x > -20 && t.x < W + 20)
+        .sort((a, b) => d2(a, p) - d2(b, p));
+      const col = penaCor(p);
+      for (let k = 0; k < por; k++) {
+        const n = r * por + k, a = (k / por) * TAU + r * .4;            // leque em volta da nave, cada rajada girada
+        const b = { x: p.x + Math.sin(a) * 16, y: p.y - Math.cos(a) * 16, vx: Math.sin(a) * h.vel, vy: -Math.cos(a) * h.vel,
+          r: 5, dmg: h.dano * p.dmg, p, pierce: 0, hit: null, color: col, life: h.vida, type: 'gun', pena: true, grande: true };
+        penaPersegue(b, T.length ? T[n % T.length] : null);             // cada pena num alvo (sobrando, repete)
+        S.bullets.push(b);
+      }
+      som('hab_mergulho', p.x);
+    });
     return true;
   },
   boomer(p, h) {
-    p.cicloneT = h.tempo; p.cicloneAng = 0; p.cicloneHits = [...Array(h.laminas)].map(() => new Map());
+    // ponto de partida fixo; raio cresce até passar do canto mais longe da tela
+    const R = Math.max(Math.hypot(p.x, p.y), Math.hypot(W - p.x, p.y), Math.hypot(p.x, H - p.y), Math.hypot(W - p.x, H - p.y)) + 60;
+    const sk = p.skin && p.skin !== 'classic' ? p.skin : null;
+    const col = sk ? (skinById(sk).shot || '#7ff0c8') : '#7ff0c8';
+    for (let k = 0; k < h.bumerangues; k++) {
+      const b = { x: p.x, y: p.y, ox: p.x, oy: p.y, a0: k / h.bumerangues * TAU, t: 0, Rmax: R, r: h.tamanho, dmg: h.dano * p.dmg, p,
+        type: 'hab_bumerangue', life: h.tempo, hitT: new Map(), rot: k, color: col, sk };
+      S.bullets.push(b);
+    }
     som('hab_ciclone', p.x);
     return true;
   },
@@ -91,6 +111,28 @@ const HAB_USO = {
 
 // ---------- Balas especiais (chamadas no laço dos tiros, como PIRATA_BALA) ----------
 const HAB_BALA = {
+  hab_bumerangue(b, dt, T) {
+    // espiral: o ângulo gira sempre igual e o raio cresce até a borda; colisão por pedacinhos do caminho (rápido longe da nave)
+    const h = HAB.boomer, x0 = b.x, y0 = b.y;
+    b.t += dt; b.rot += dt * 18;
+    const u = Math.min(1, b.t / h.tempo), R = 20 + (b.Rmax - 20) * u, a = b.a0 + b.t * h.giro;
+    b.x = b.ox + Math.cos(a) * R; b.y = b.oy + Math.sin(a) * R;
+    for (const [t, c] of b.hitT) { if (c - dt <= 0 || t.dead) b.hitT.delete(t); else b.hitT.set(t, c - dt); }
+    const passos = Math.max(1, Math.ceil(Math.hypot(b.x - x0, b.y - y0) / 12));
+    for (let s = 1; s <= passos; s++) {
+      const q = { x: x0 + (b.x - x0) * s / passos, y: y0 + (b.y - y0) * s / passos };
+      for (const t of T) if (!t.dead && !t.invuln && !b.hitT.has(t) && d2(t, q) < (t.r + b.r) ** 2) {
+        dealDmg(t, b.dmg, b.p, 'hab_bumerangue'); b.hitT.set(t, h.intervalo); som('serra_corte', q.x);
+        S.fx.push({ type: 'spark', x: q.x, y: q.y, vx: rnd(-90, 90), vy: rnd(-90, 90), t: 0, life: .18, color: '#fff' });
+      }
+      for (const e of S.ebullets) if (!e.dead && d2(e, q) < (e.r + b.r) ** 2) {
+        e.dead = true; S.fx.push({ type: 'spark', x: e.x, y: e.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0, life: .15, color: '#d8e4ee' });
+      }
+      for (const g of S.gems) if (!g.dead && d2(g, q) < (b.r + 10) ** 2) { g.dead = true; addXp(g.v); somXp(g.x); } // pega os cristais
+    }
+    b.life -= dt;
+    if (b.life <= 0) { b.dead = true; S.fx.push({ type: 'ring', x: b.x, y: b.y, r: 22, t: 0, life: .25, color: b.color }); }
+  },
   hab_missil(b, dt, T) {
     // míssil teleguiado no alvo marcado; se o alvo cair, procura o mais perto
     if (!b.alvo || b.alvo.dead) { let best = null, bd = 1e12; for (const t of T) if (!t.dead && !t.invuln) { const d = d2(t, b); if (d < bd) { bd = d; best = t; } } b.alvo = best; }
@@ -122,24 +164,11 @@ const HAB_BALA = {
 };
 
 // ---------- Passo de cada quadro ----------
-// mergulho do Falcão: chamado depois do movimento normal do jogador
-function mergulhoPasso(p, dt) {
-  if (!(p.dashT > 0)) return;
-  const k = Math.min(dt, p.dashT); p.dashT -= dt;
-  p.x = clamp(p.x + p.dashVx * k, 20, W - 20); p.y = clamp(p.y + p.dashVy * k, 80, H - 70);
-  p.inv = Math.max(p.inv, .05);
-  const M = HAB.falcon.mergulho;
-  for (const t of targets()) if (!t.dead && !t.invuln && !p.dashHit.has(t) && d2(t, p) < (t.r + p.r + 10) ** 2) {
-    p.dashHit.add(t); dealDmg(t, M.dano * p.dmg, p, 'hab_mergulho');
-    S.fx.push({ type: 'spark', x: t.x, y: t.y, vx: rnd(-120, 120), vy: rnd(-120, 0), t: 0, life: .25, color: '#fff4a0' });
-  }
-  (S.habFx = S.habFx || []).push({ type: 'rastro', x: p.x, y: p.y, t: 0, life: .25, ship: p.ship, skin: p.skin, i: p.i, tilt: p.tilt });
-}
-// fúria do Falcão: multiplica a cadência de todas as armas (firePlayer)
-function habCadencia(p) { return p.furiaT > 0 ? HAB.falcon.furia.cadencia : 1; }
-function laminaPos(p, k) {
-  const h = HAB.boomer, a = (p.cicloneAng || 0) + k / h.laminas * TAU;
-  return { x: p.x + Math.cos(a) * h.raio, y: p.y + Math.sin(a) * h.raio, a };
+// penas do Falcão: cor e perseguição (Tempestade de penas)
+function penaCor(p) { return p.skin && p.skin !== 'classic' ? (skinById(p.skin).shot || '#fff4a0') : '#fff4a0'; }
+function penaPersegue(b, alvo) {
+  const h = HAB.falcon;
+  b.homing = true; b.giro = h.giro; b.velMax = h.velMax; b.alvo = alvo || null; b.life = Math.max(b.life, 1.6);
 }
 function updateHab(dt) {
   if (S.xpDobroT > 0) S.xpDobroT -= dt;
@@ -147,24 +176,8 @@ function updateHab(dt) {
   const T = targets();
   for (const p of S.players) {
     if (p.habT > 0) { p.habT -= dt; if (p.habT <= 0 && p.alive) { p.habT = 0; som('hab_pronta', p.x); } }
-    if (p.furiaT > 0) p.furiaT -= dt;
-    if (!p.alive) { p.cicloneT = 0; p.bafT = 0; continue; }
-    // Ciclone de lâminas
-    if (p.cicloneT > 0) {
-      const h = HAB.boomer;
-      p.cicloneT -= dt; p.cicloneAng += dt * h.giro;
-      for (let k = 0; k < h.laminas; k++) {
-        const bp = laminaPos(p, k), hits = p.cicloneHits[k];
-        for (const [t, c] of hits) { if (c - dt <= 0 || t.dead) hits.delete(t); else hits.set(t, c - dt); }
-        for (const t of T) if (!t.dead && !t.invuln && !hits.has(t) && d2(t, bp) < (t.r + h.tamanho) ** 2) {
-          dealDmg(t, h.dano * p.dmg, p, 'hab_ciclone'); hits.set(t, h.intervalo); som('serra_corte', bp.x);
-          S.fx.push({ type: 'spark', x: bp.x, y: bp.y, vx: rnd(-90, 90), vy: rnd(-90, 90), t: 0, life: .18, color: '#fff' });
-        }
-        for (const e of S.ebullets) if (!e.dead && d2(e, bp) < (e.r + h.tamanho) ** 2) {
-          e.dead = true; S.fx.push({ type: 'spark', x: e.x, y: e.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0, life: .15, color: '#d8e4ee' });
-        }
-      }
-    }
+    if (p.penasT > 0) p.penasT -= dt;
+    if (!p.alive) { p.bafT = 0; continue; }
     // Baforada de fogo
     if (p.bafT > 0) {
       const h = HAB.phoenix;
